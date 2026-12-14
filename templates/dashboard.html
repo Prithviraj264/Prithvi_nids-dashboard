@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIDS Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <div id="toast-container"></div>
+
+    <div class="app-shell">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>NIDS Dashboard</span>
+            </div>
+            <nav>
+                <a class="nav-item active" data-tab="dashboard"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+                <a class="nav-item" data-tab="live-traffic"><i class="fa-solid fa-network-wired"></i> Live Traffic</a>
+                <a class="nav-item" data-tab="alerts"><i class="fa-solid fa-triangle-exclamation"></i> Alerts</a>
+                <a class="nav-item" data-tab="analytics"><i class="fa-solid fa-chart-pie"></i> Attack Analytics</a>
+                <a class="nav-item" data-tab="geomap"><i class="fa-solid fa-earth-americas"></i> Geo-IP Map</a>
+                <a class="nav-item" data-tab="packet-logs"><i class="fa-solid fa-list"></i> Packet Logs</a>
+                <a class="nav-item" data-tab="ml-predictions"><i class="fa-solid fa-brain"></i> ML Predictions</a>
+                <a class="nav-item" data-tab="system-health"><i class="fa-solid fa-heart-pulse"></i> System Health</a>
+                <a class="nav-item" data-tab="architecture"><i class="fa-solid fa-sitemap"></i> Architecture</a>
+                <a class="nav-item" data-tab="settings"><i class="fa-solid fa-gear"></i> Settings</a>
+            </nav>
+        </aside>
+
+        <!-- Main -->
+        <div style="flex:1; display:flex; flex-direction:column; min-width:0;">
+            <!-- Topbar -->
+            <div class="topbar">
+                <div class="status-pill"><span class="dot"></span> System Online</div>
+                <div class="topbar-right">
+                    <span class="clock" id="clock"></span>
+                    <div class="user-chip">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <span>Logged in as <strong>{{ user.username }}</strong> ({{ user.role }})</span>
+                    </div>
+                    <a href="{{ url_for('logout') }}" class="btn-logout-sm"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+
+            <div class="main-content">
+
+                <!-- ===================== TAB: DASHBOARD ===================== -->
+                <section class="tab-panel active" id="tab-dashboard">
+                    <div class="packet-ticker" id="packet-ticker">
+                        <div class="ticker-track" id="ticker-track"></div>
+                    </div>
+
+                    <div class="section-title">Overview</div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <div class="label">Total Packets Analyzed</div>
+                            <div class="value cyan" id="stat-total-packets">0</div>
+                            <div class="sub">Live since page load</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Threats Detected</div>
+                            <div class="value red" id="stat-total-alerts">0</div>
+                            <div class="sub">DDoS / PortScan / BruteForce / Bot</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Normal Traffic</div>
+                            <div class="value green" id="stat-normal">0</div>
+                            <div class="sub">Classified as benign</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Anomaly Rate</div>
+                            <div class="value cyan" id="stat-anomaly-rate">0%</div>
+                            <div class="sub">Of all analyzed traffic</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-grid" style="margin-top:14px;">
+                        <div class="stat-card">
+                            <div class="label">Active Connections</div>
+                            <div class="value cyan" id="stat-active-connections">0</div>
+                            <div class="sub">Unique IP pairs seen</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Suspicious IPs</div>
+                            <div class="value red" id="stat-suspicious-ips">0</div>
+                            <div class="sub">Sources flagged as attackers</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Blocked IPs</div>
+                            <div class="value red" id="stat-blocked-ips">0</div>
+                            <div class="sub">On the blacklist</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Top Attack Vector</div>
+                            <div class="value cyan" id="stat-top-vector">--</div>
+                            <div class="sub">Most frequent attack type</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Live Traffic & Threat Distribution</div>
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <h3>Live Traffic (Normal vs Anomaly)</h3>
+                            <canvas id="trafficChart"></canvas>
+                        </div>
+                        <div class="chart-card">
+                            <h3>Attack Type Distribution</h3>
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Threat Detection Panel</div>
+                    <div class="severity-legend">
+                        <span><span class="dot-legend" style="background:#ff3860;"></span> Critical</span>
+                        <span><span class="dot-legend" style="background:#ff8a3d;"></span> High</span>
+                        <span><span class="dot-legend" style="background:#ffd23d;"></span> Medium</span>
+                        <span><span class="dot-legend" style="background:#2979ff;"></span> Low / Info</span>
+                    </div>
+                    <div class="alerts-panel" id="alerts-panel">
+                        <div id="alerts-empty" class="radar-empty">
+                            <div class="radar-scope">
+                                <div class="radar-sweep"></div>
+                            </div>
+                            <p>Scanning for threats... no anomalies detected yet.</p>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Live Packet Log</div>
+                    <div class="table-card">
+                        <div class="table-toolbar">
+                            <input type="text" id="table-search" placeholder="Search by IP, protocol, or attack type...">
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="packet-table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th>
+                                        <th>Service</th><th>Flag</th><th>Classification</th><th>Confidence</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="packet-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: LIVE TRAFFIC ===================== -->
+                <section class="tab-panel" id="tab-live-traffic">
+                    <div class="section-title">Live Traffic Monitor</div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <div class="label">Packets / sec (approx)</div>
+                            <div class="value cyan" id="lt-pps">0</div>
+                            <div class="sub">Rolling average</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Active Source IPs</div>
+                            <div class="value cyan" id="lt-active-ips">0</div>
+                            <div class="sub">Unique senders seen</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Active Protocols</div>
+                            <div class="value cyan" id="lt-active-protocols">0</div>
+                            <div class="sub">Distinct protocols seen</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Bandwidth (approx)</div>
+                            <div class="value cyan" id="lt-bandwidth">0 B</div>
+                            <div class="sub">Total bytes this session</div>
+                        </div>
+                    </div>
+                    <div class="section-title">Traffic Over Time</div>
+                    <div class="chart-card">
+                        <h3>Live Traffic (Normal vs Anomaly)</h3>
+                        <canvas id="trafficChart2"></canvas>
+                    </div>
+                    <div class="section-title">Top Talkers</div>
+                    <div class="table-card">
+                        <table class="packet-table">
+                            <thead><tr><th>Source IP</th><th>Packet Count</th><th>Last Seen</th></tr></thead>
+                            <tbody id="top-talkers-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: ALERTS ===================== -->
+                <section class="tab-panel" id="tab-alerts">
+                    <div class="section-title">Attack Timeline</div>
+                    <div class="glass-card" style="margin-bottom:24px; max-height:280px; overflow-y:auto;">
+                        <div class="timeline" id="attack-timeline">
+                            <div id="timeline-empty" style="color: var(--text-secondary); font-size: 13px; text-align:center; padding: 10px 0;">
+                                No events yet. The timeline will populate as threats are detected.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">All Threat Alerts</div>
+                    <div class="table-toolbar" style="margin-bottom:14px;">
+                        <input type="text" id="alerts-search" placeholder="Search alerts by IP or attack type...">
+                        <button class="btn-neon" style="width:auto; padding:8px 18px;" onclick="exportAlertsCSV()"><i class="fa-solid fa-download"></i> Export CSV</button>
+                    </div>
+                    <div class="alerts-panel" id="alerts-panel-full" style="max-height:none;">
+                        <div class="radar-empty">
+                            <div class="radar-scope"><div class="radar-sweep"></div></div>
+                            <p>No threats detected yet.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: ATTACK ANALYTICS ===================== -->
+                <section class="tab-panel" id="tab-analytics">
+                    <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
+                        <span>Attack Analytics</span>
+                        <button class="btn-neon" style="width:auto; padding:8px 18px; font-size:13px;" onclick="generatePDFReport()">
+                            <i class="fa-solid fa-file-pdf"></i> Export Executive Report
+                        </button>
+                    </div>
+                    <div class="charts-grid">
+                        <div class="chart-card">
+                            <h3>Attack Type Distribution</h3>
+                            <canvas id="distributionChart2"></canvas>
+                        </div>
+                        <div class="chart-card">
+                            <h3>Protocol Breakdown</h3>
+                            <canvas id="protocolChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="section-title">Attack Heatmap (by destination port)</div>
+                    <div class="chart-card">
+                        <h3>Suspicious Traffic Density</h3>
+                        <div id="heatmap-container" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: GEO-IP MAP ===================== -->
+                <section class="tab-panel" id="tab-geomap">
+                    <div class="section-title">Geo-IP Attack Map</div>
+                    <p style="font-size:11.5px; color:var(--text-secondary); margin-bottom:14px;">
+                        <i class="fa-solid fa-circle-info"></i> Source IPs in this demo use reserved test ranges
+                        (TEST-NET) with no real-world geolocation, so origins shown are simulated for
+                        visualization purposes — consistently mapped per IP for demo clarity.
+                    </p>
+                    <div class="geo-map-wrap" id="geo-map-wrap">
+                        <svg id="geo-world-svg" class="geo-world-svg" viewBox="0 0 1000 500" preserveAspectRatio="none"></svg>
+                        <svg id="geo-lines-svg" class="geo-lines-svg" viewBox="0 0 1000 500" preserveAspectRatio="none"></svg>
+                        <div class="geo-dot geo-server-dot" id="geo-server-dot">
+                            <span class="geo-dot-pulse server"></span>
+                            <span class="geo-dot-label">NIDS Server</span>
+                        </div>
+                        <div id="geo-dots-container"></div>
+                    </div>
+                    <div class="section-title">Recent Attack Origins</div>
+                    <div class="table-card">
+                        <table class="packet-table">
+                            <thead><tr><th>Origin</th><th>Source IP</th><th>Attack Count</th><th>Last Seen</th></tr></thead>
+                            <tbody id="geo-origins-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: PACKET LOGS ===================== -->
+                <section class="tab-panel" id="tab-packet-logs">
+                    <div class="section-title">Full Packet Logs</div>
+                    <div class="table-card">
+                        <div class="table-toolbar">
+                            <input type="text" id="logs-search" placeholder="Search by IP, protocol, or attack type...">
+                            <button class="btn-neon" style="width:auto; padding:8px 18px;" onclick="exportPacketsCSV()"><i class="fa-solid fa-download"></i> Export CSV</button>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="packet-table">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th><th>Source</th><th>Destination</th><th>Protocol</th>
+                                        <th>Service</th><th>Flag</th><th>Classification</th><th>Confidence</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logs-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: ML PREDICTIONS ===================== -->
+                <section class="tab-panel" id="tab-ml-predictions">
+                    <div class="section-title">ML Model Insights</div>
+                    <div class="glass-card model-info-card">
+                        <div class="model-info-grid">
+                            <div><span class="mi-label">Model Type</span><span class="mi-value">XGBoost Classifier</span></div>
+                            <div><span class="mi-label">Dataset</span><span class="mi-value">NSL-KDD</span></div>
+                            <div><span class="mi-label">Test Accuracy</span><span class="mi-value green">79.5%</span></div>
+                            <div><span class="mi-label">Classes</span><span class="mi-value">Normal, DDoS, PortScan, BruteForce, Bot</span></div>
+                            <div><span class="mi-label">Balancing</span><span class="mi-value">SMOTE oversampling</span></div>
+                            <div><span class="mi-label">Features</span><span class="mi-value">122 (one-hot encoded)</span></div>
+                        </div>
+                        <p class="mi-note">
+                            <i class="fa-solid fa-circle-info"></i>
+                            Per-class performance varies — DDoS/Normal/PortScan detection is strong (F1 &gt; 0.78);
+                            BruteForce recall is limited by NSL-KDD's intentional inclusion of attack variants
+                            not present in training data (a known property of this benchmark, not a bug).
+                        </p>
+                    </div>
+
+                    <div class="section-title">Recent Model Predictions</div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <div class="label">Avg Confidence</div>
+                            <div class="value cyan" id="ml-avg-confidence">0%</div>
+                            <div class="sub">Across all predictions</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">High Confidence (&gt;95%)</div>
+                            <div class="value green" id="ml-high-conf">0</div>
+                            <div class="sub">Predictions count</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Low Confidence (&lt;70%)</div>
+                            <div class="value red" id="ml-low-conf">0</div>
+                            <div class="sub">Predictions count</div>
+                        </div>
+                    </div>
+                    <div class="section-title">Prediction Stream</div>
+                    <div class="table-card">
+                        <table class="packet-table">
+                            <thead><tr><th>Source &rarr; Destination</th><th>Predicted Class</th><th>Confidence</th><th>Severity</th></tr></thead>
+                            <tbody id="ml-predictions-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: SYSTEM HEALTH ===================== -->
+                <section class="tab-panel" id="tab-system-health">
+                    <div class="section-title">System Health</div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <div class="label">CPU Usage</div>
+                            <div class="value cyan" id="sh-cpu">--%</div>
+                            <div class="sub">Current load</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">RAM Usage</div>
+                            <div class="value cyan" id="sh-ram">--%</div>
+                            <div class="sub" id="sh-ram-detail">-- GB used</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Disk Usage</div>
+                            <div class="value cyan" id="sh-disk">--%</div>
+                            <div class="sub">System volume</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Capture Mode</div>
+                            <div class="value green" id="sh-mode">--</div>
+                            <div class="sub">Active sniffer mode</div>
+                        </div>
+                    </div>
+                    <div class="section-title">Network Throughput (session totals)</div>
+                    <div class="stat-grid" style="grid-template-columns: repeat(2,1fr);">
+                        <div class="stat-card">
+                            <div class="label">Total Sent</div>
+                            <div class="value cyan" id="sh-net-sent">-- MB</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="label">Total Received</div>
+                            <div class="value cyan" id="sh-net-recv">-- MB</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: ARCHITECTURE ===================== -->
+                <section class="tab-panel" id="tab-architecture">
+                    <div class="section-title">System Architecture</div>
+                    <div class="arch-flow">
+                        <div class="arch-box">
+                            <i class="fa-solid fa-satellite-dish"></i>
+                            <h4>Packet Capture Layer</h4>
+                            <p>Scapy sniffer — live interface or PCAP replay</p>
+                        </div>
+                        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        <div class="arch-box">
+                            <i class="fa-solid fa-diagram-project"></i>
+                            <h4>Feature Extraction</h4>
+                            <p>Flow tracker builds NSL-KDD-style features in real time</p>
+                        </div>
+                        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        <div class="arch-box">
+                            <i class="fa-solid fa-brain"></i>
+                            <h4>ML Prediction Engine</h4>
+                            <p>XGBoost classifier — attack type + confidence</p>
+                        </div>
+                        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        <div class="arch-box">
+                            <i class="fa-solid fa-bell"></i>
+                            <h4>Alert Engine</h4>
+                            <p>Severity mapping, DB logging, SocketIO broadcast</p>
+                        </div>
+                        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                        <div class="arch-box">
+                            <i class="fa-solid fa-gauge-high"></i>
+                            <h4>Dashboard Layer</h4>
+                            <p>Live charts, alerts, packet logs — this UI</p>
+                        </div>
+                    </div>
+                    <div class="section-title">Pipeline Notes</div>
+                    <div class="glass-card" style="max-width:680px;">
+                        <p style="font-size:13px; color:var(--text-secondary); line-height:1.7;">
+                            Each captured connection is summarized into 41 statistical features
+                            (matching NSL-KDD's schema), one-hot encoded, scaled, and passed to the
+                            trained XGBoost model for inference, then broadcast over WebSocket to
+                            every connected dashboard session simultaneously.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- ===================== TAB: SETTINGS ===================== -->
+                <section class="tab-panel" id="tab-settings">
+                    <div class="section-title">Capture Data Source</div>
+                    <div class="glass-card" style="max-width:520px; margin-bottom:24px;">
+                        <p style="margin-bottom:14px; color: var(--text-secondary); font-size:13px;">Upload a .pcap file to analyze historical traffic, or switch to live mode.</p>
+                        
+                        <div style="display:flex; gap:8px; margin-bottom:14px; align-items:center;">
+                            <input type="file" id="pcap-upload" accept=".pcap" style="flex:1; padding:10px 12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; color:var(--text-primary); font-size:13px;">
+                            <button class="btn-neon" style="width:auto; padding:10px 16px;" onclick="uploadPcap()"><i class="fa-solid fa-upload"></i> Analyze PCAP</button>
+                        </div>
+                        
+                        <div style="border-top:1px solid rgba(255,255,255,0.06); padding-top:14px; margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13px; color:var(--text-secondary);">Currently running in: <strong id="current-capture-mode" style="color:var(--neon-cyan);">Live Mode</strong></span>
+                            <button class="btn-neon" style="width:auto; padding:8px 16px; background:rgba(41,121,255,0.1); border-color:var(--neon-cyan);" onclick="setLiveMode()">
+                                <i class="fa-solid fa-tower-broadcast"></i> Switch to Live
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Appearance</div>
+                    <div class="glass-card" style="max-width:420px; margin-bottom:24px;">
+                        <p style="margin-bottom:14px; color: var(--text-secondary); font-size:13px;">Toggle between dark and light cyber themes.</p>
+                        <button class="btn-neon" style="width:auto; padding:10px 20px;" onclick="toggleLightMode()">
+                            <i class="fa-solid fa-circle-half-stroke"></i> Toggle Dark / Light
+                        </button>
+                        <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.06);">
+                            <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-secondary); cursor:pointer;">
+                                <input type="checkbox" id="sound-toggle" style="accent-color: var(--neon-cyan);">
+                                <i class="fa-solid fa-volume-high"></i> Play sound on critical alerts
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="section-title">Change Password</div>
+                    <div class="glass-card" style="max-width:420px; margin-bottom:24px;">
+                        <div class="field"><i class="fa-solid fa-lock"></i><input type="password" id="current-password" placeholder="Current password"></div>
+                        <div class="field"><i class="fa-solid fa-key"></i><input type="password" id="new-password" placeholder="New password (min 6 chars)"></div>
+                        <button class="btn-neon" onclick="changePassword()"><i class="fa-solid fa-floppy-disk"></i> Update Password</button>
+                        <p id="password-message" style="margin-top:10px; font-size:12.5px;"></p>
+                    </div>
+
+                    <div class="section-title">IP Blacklist</div>
+                    <div class="glass-card" style="max-width:520px;">
+                        <div style="display:flex; gap:8px; margin-bottom:14px;">
+                            <input type="text" id="blacklist-ip" placeholder="IP address to block" style="flex:1; padding:10px 12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:8px; color:var(--text-primary);">
+                            <button class="btn-neon" style="width:auto; padding:10px 16px;" onclick="addToBlacklist()"><i class="fa-solid fa-ban"></i> Block</button>
+                        </div>
+                        <table class="packet-table">
+                            <thead><tr><th>IP Address</th><th>Reason</th><th>Added</th><th></th></tr></thead>
+                            <tbody id="blacklist-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

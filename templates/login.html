@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NIDS Dashboard - Secure Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <canvas id="network-canvas"></canvas>
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="brand">
+                <div class="shield-icon">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span class="shield-pulse"></span>
+                </div>
+                <h1>NIDS</h1>
+            </div>
+            <p class="subtitle">AI-Powered Network Intrusion Detection System</p>
+
+            <!-- System Status Panel -->
+            <div class="status-panel">
+                <div class="status-item"><span class="status-dot"></span> ML Engine <span class="status-label">Active</span></div>
+                <div class="status-item"><span class="status-dot"></span> Packet Sniffer <span class="status-label">Running</span></div>
+                <div class="status-item"><span class="status-dot"></span> Threat Detection <span class="status-label">Online</span></div>
+                <div class="status-item" id="db-status"><span class="status-dot"></span> Database <span class="status-label">Connected</span></div>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('login') }}" id="login-form">
+                <div class="field">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" name="username" id="username" placeholder="Username" required autofocus>
+                </div>
+                <div class="field">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" name="password" id="password" placeholder="Password" required>
+                    <i class="fa-solid fa-eye toggle-eye" id="toggle-eye"></i>
+                </div>
+
+                <div class="options-row">
+                    <label class="remember-me">
+                        <input type="checkbox" name="remember"> Remember me
+                    </label>
+                    <span class="twofa-mock" title="Coming soon"><i class="fa-solid fa-mobile-screen"></i> 2FA (soon)</span>
+                </div>
+
+                <button type="submit" class="btn-neon" id="login-btn">
+                    <span id="btn-text"><i class="fa-solid fa-right-to-bracket"></i> Sign In</span>
+                </button>
+            </form>
+
+            <button type="button" class="btn-demo" id="demo-login-btn">
+                <i class="fa-solid fa-flask"></i> Use Demo Login
+            </button>
+
+            <div class="login-footer">
+                <span><i class="fa-solid fa-lock"></i> Secure Connection</span>
+                <span>v1.0.0</span>
+                <span>&copy; NIDS Dashboard 2026</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+</body>
+</html>

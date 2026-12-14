@@ -1,0 +1,191 @@
+/* ============================================================
+   NIDS Login Page — branding, animated background, premium feel
+   ============================================================ */
+
+body {
+    font-family: 'Rajdhani', var(--font-main);
+    overflow-x: hidden;
+}
+
+h1, .brand h1 {
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 2px;
+}
+
+#network-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+}
+
+.login-wrapper {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---------------- Shield icon with pulse ---------------- */
+.shield-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+}
+
+.shield-icon i {
+    font-size: 26px;
+    color: var(--neon-cyan);
+    filter: drop-shadow(0 0 8px var(--neon-cyan));
+    position: relative;
+    z-index: 2;
+    animation: shieldFloat 3s ease-in-out infinite;
+}
+
+.shield-pulse {
+    position: absolute;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,229,255,0.35), transparent 70%);
+    animation: shieldPulse 2.4s ease-out infinite;
+}
+
+@keyframes shieldFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+}
+@keyframes shieldPulse {
+    0% { transform: scale(0.6); opacity: 0.8; }
+    100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* ---------------- Status panel ---------------- */
+.status-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: rgba(0, 229, 255, 0.04);
+    border: 1px solid rgba(0, 229, 255, 0.15);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 22px;
+    font-size: 11.5px;
+}
+
+.status-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--neon-green);
+    box-shadow: 0 0 6px var(--neon-green);
+    animation: pulse 1.8s infinite;
+    flex-shrink: 0;
+}
+
+.status-label {
+    color: var(--neon-green);
+    font-weight: 600;
+    margin-left: auto;
+}
+
+/* ---------------- Password visibility toggle ---------------- */
+.field { position: relative; }
+.toggle-eye {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 13px;
+    transition: color 0.15s;
+}
+.toggle-eye:hover { color: var(--neon-cyan); }
+
+.field input.invalid { border-color: var(--neon-red) !important; box-shadow: 0 0 0 3px rgba(255,56,96,0.12) !important; }
+.field input.valid { border-color: var(--neon-green) !important; box-shadow: 0 0 0 3px rgba(0,255,157,0.10) !important; }
+
+/* Override browser autofill styling (Chrome forces a light background
+   on autofilled inputs by default, which breaks the dark theme) */
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text-primary);
+    -webkit-box-shadow: 0 0 0 1000px rgba(15, 23, 42, 0.95) inset;
+    box-shadow: 0 0 0 1000px rgba(15, 23, 42, 0.95) inset;
+    caret-color: var(--text-primary);
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+.shake { animation: shake 0.35s; }
+
+/* ---------------- Options row ---------------- */
+.options-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 18px;
+}
+.remember-me { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.remember-me input { accent-color: var(--neon-cyan); }
+.twofa-mock {
+    opacity: 0.5;
+    cursor: not-allowed;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* ---------------- Loading state ---------------- */
+.btn-neon[disabled] { opacity: 0.75; cursor: wait; }
+.spinner {
+    display: inline-block;
+    width: 13px; height: 13px;
+    border: 2px solid rgba(4,16,31,0.3);
+    border-top-color: #04101f;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------------- Demo login button ---------------- */
+.btn-demo {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    background: transparent;
+    border: 1px dashed rgba(0,229,255,0.4);
+    border-radius: 8px;
+    color: var(--neon-cyan);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+.btn-demo:hover { background: rgba(0,229,255,0.07); border-color: var(--neon-cyan); }
+
+/* ---------------- Footer ---------------- */
+.login-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    padding-top: 12px;
+}
+.login-footer span { display: flex; align-items: center; gap: 4px; }

@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  nids-dashboard:
+    build: .
+    container_name: nids-dashboard
+    ports:
+      - "5000:5000"
+    # IMPORTANT: network_mode: "host" is required for the Scapy sniffer to 
+    # listen on the host machine's interfaces (eth0, wlan0, etc).
+    # NOTE: Host networking only works natively on Linux. On Windows/macOS Docker,
+    # the container will only see the internal virtual machine interfaces. 
+    network_mode: "host"
+    environment:
+      - NIDS_SECRET_KEY=production-secure-key-change-me
+      # Override the interface for Linux deployments (e.g. eth0 or wlan0)
+      - NIDS_INTERFACE=eth0
+      - NIDS_TELEGRAM_TOKEN=${NIDS_TELEGRAM_TOKEN:-}
+      - NIDS_TELEGRAM_CHAT_ID=${NIDS_TELEGRAM_CHAT_ID:-}
+      - NIDS_SLACK_WEBHOOK_URL=${NIDS_SLACK_WEBHOOK_URL:-}
+    volumes:
+      # Mount the database to persist alerts and users across restarts
+      - ./data:/app/data
+      # Mount the uploads directory to persist uploaded PCAP files
+      - ./uploads:/app/uploads
